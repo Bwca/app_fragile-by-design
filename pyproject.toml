@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fragile-by-design"
+version = "0.1.0"
+description = "All-or-nothing file hiding across carrier images (AES-256-GCM + n-of-n XOR key split)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Volodymyr Yepishev", email = "i.m.bwca@gmail.com" }
+]
+dependencies = [
+  "cryptography>=42.0.0",
+  "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+fragile = "fragile_by_design.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fragile_by_design*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
