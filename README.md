@@ -20,6 +20,16 @@ This project is inspired by stegosafe-cli's LSB steganography approach, but it i
 - **No partial output:** on failure, no recovered file is written.
 - **Metadata hidden:** filename/size/index/total are inside the encrypted payload; carriers contain no plaintext magic or readable metadata.
 
+## Practical limits (current mode)
+
+- **Recommended max input size:** ~100 MB (current implementation keeps chunk data in memory during hide/recover; fine for small/medium secrets, not tuned for very large archives).
+- **Hard format limit:** 65,535 pieces max (`u16` index/total). Piece count = carrier count.
+- **Carrier capacity:** ~3 bits per pixel (`width * height * 3 / 8` bytes per image). User-supplied carriers must be large enough for their chunk.
+- **Storage overhead (generated carriers):** random-noise PNG carriers are roughly ~8× the payload size overall (uncompressible noise pixels + PNG overhead). Large inputs become very large carrier sets.
+- **Fragility compounds with piece count:** more pieces = higher chance that one lost/corrupted carrier destroys recoverability. For large data, prefer fewer/larger chunks (and keep backups of the full set if loss would be unacceptable).
+
+For gigabyte-scale data (e.g. disk/container images), this "data hidden in image pixels" mode is the wrong fit; a key-splitting mode (encrypt data separately, hide only key shares in images) would be the right next step.
+
 ## Not a guarantee
 
 - **Not undetectable.** LSB steganography can be detected by statistical analysis. The goal is confidentiality + all-or-nothing recoverability, not invisibility.
