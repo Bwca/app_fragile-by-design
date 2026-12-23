@@ -195,11 +195,6 @@ def unpack_manifest(data: bytes) -> ChunkManifest:
         raise PayloadError("chunk length mismatch")
     if total < 2 or index >= total:
         raise PayloadError("invalid chunk index/total")
-    if chunk_offset + chunk_len > orig_size and not (orig_size == 0 and chunk_offset == 0 and chunk_len == 0):
-        # allow empty file case
-        if not (chunk_offset <= orig_size and chunk_len <= orig_size - chunk_offset):
-            raise PayloadError("chunk bounds are invalid")
-    # stricter bound check
     if chunk_offset > orig_size or chunk_len > orig_size - chunk_offset:
         raise PayloadError("chunk bounds are invalid")
     return ChunkManifest(

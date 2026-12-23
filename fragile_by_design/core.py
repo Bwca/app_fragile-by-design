@@ -200,7 +200,7 @@ def hide_file(
     return written
 
 
-def recover_file(*, input_dir: Path, output: Path) -> Path:
+def recover_file(*, input_dir: Path, output: Path, force: bool = False) -> Path:
     if not input_dir.is_dir():
         raise RecoveryError(f"input directory not found: {input_dir}")
     paths = list_images(input_dir)
@@ -254,16 +254,6 @@ def recover_file(*, input_dir: Path, output: Path) -> Path:
         raise RecoveryError("recovery failed: incomplete or invalid set (all original pieces are required)")
 
     ordered = [by_index[i] for i in range(total)]
-    # verify offsets/contiguity
-    offset = 0
-    out = bytearray()
-    for m in ordered:
-        if m.chunk_offset != offset:
-            raise RecoveryError("recovery failed: incomplete or invalid set (all original pieces are required)")
-        out.extend(m.chunk_data)
-        offset += m.chunk_len
-    if len(out) != first.orig_size:
-        raise RecoveryError("recovery failed: incomplete or invalid set (all original pieces are required)")
 
     # Determine output path.
     safe_name = Path(first.name).name
@@ -276,11 +266,27 @@ def recover_file(*, input_dir: Path, output: Path) -> Path:
         out_path = output
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # No partial output: write atomically.
+    if out_path.exists() and not force:
+        raise RecoveryError(f"output already exists: {out_path} (use --force to overwrite)")
+
+    # No partial output in final location: write to temp, then atomic replace.
     tmp = out_path.with_name(out_path.name + ".tmp")
     try:
-        tmp.write_bytes(bytes(out))
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            offset = 0
+            for m in ordered:
+                if m.chunk_offset != offset:
+                    raise RecoveryError("recovery failed: incomplete or invalid set (all original pieces are required)")
+                f.write(m.chunk_data)
+                offset += m.chunk_len
+            if offset != first.orig_size:
+                raise RecoveryError("recovery failed: incomplete or invalid set (all original pieces are required)")
         os.replace(tmp, out_path)
+        try:
+            os.chmod(out_path, 0o600)
+        except OSError:
+            pass
     finally:
         if tmp.exists():
             try:

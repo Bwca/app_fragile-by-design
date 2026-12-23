@@ -45,7 +45,7 @@ This is a clean-slate successor in spirit to `fork_stegosafe-cli`, but with a fu
 
 ### 4.1 Primitives
 - **Cipher:** AES-256-GCM (authenticated encryption). 32-byte key, 12-byte nonce, 16-byte tag.
-- **RNG:** OS CSPRNG (`secrets.token_bytes`).
+- **RNG:** OS CSPRNG (`os.urandom` / `secrets`-equivalent).
 - **Key split:** n-of-n XOR secret sharing (information-theoretic perfect sharing for threshold = n).
 - **KDF (optional/internal):** not required for v1; per-chunk nonces are random. (A future version may derive per-chunk keys via HKDF from `K` + `run_id` + `index`.)
 
@@ -139,7 +139,7 @@ chunk_data   : chunk_len bytes
 - `run_id` binds pieces to the same run; mixing pieces from different runs is detected.
 - Redundant metadata (total/name/orig_size repeated per piece) enables verification and keeps each decrypted piece self-describing.
 
-**AAD (associated data, authenticated but not encrypted):** `magic || version || run_id || u16_be(total) || u16_be(index)` (binds context; prevents cross-piece substitution). AAD is not stored separately (it is reconstructed from the decrypted payload for verification) — alternatively keep AAD minimal/fixed; final choice pinned at implementation but must bind index+total+run_id.
+**AAD (associated data, authenticated but not encrypted):** constant scheme prefix `magic || version` (`b"FBD1" || 0x01`). The per-piece context (`run_id`, `total`, `index`, offsets, name, sizes) is carried inside the GCM-authenticated plaintext and is verified after decryption.
 
 ## 7. Carrier images & embedding
 

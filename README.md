@@ -9,10 +9,10 @@ This project is inspired by stegosafe-cli's LSB steganography approach, but it i
 ## What it does
 
 - Input: any file.
-- Encrypts the whole payload with **AES-256-GCM** (authenticated encryption).
-- Splits the encrypted payload into `N` chunks and splits the master key into `N` XOR shares (n-of-n).
+- Splits the file into `N` chunks and encrypts each chunk with **AES-256-GCM** (authenticated encryption) under a shared master key.
+- Splits the master key into `N` XOR shares (n-of-n), one per piece.
 - Embeds one opaque piece per carrier image (LSB in RGB PNG).
-- Recovery: needs all `N` carriers, reconstructs the key, decrypts, verifies, restores the original file byte-identically.
+- Recovery: needs all `N` carriers, reconstructs the key, decrypts/verifies each chunk, and restores the original file byte-identically.
 
 ## Guarantee (the point)
 
@@ -25,6 +25,7 @@ This project is inspired by stegosafe-cli's LSB steganography approach, but it i
 - **Not undetectable.** LSB steganography can be detected by statistical analysis. The goal is confidentiality + all-or-nothing recoverability, not invisibility.
 - **Not lossless-media tolerant.** Output carriers are PNGs. Recompression (JPEG), resizing, screenshots, or chat-app image processing will destroy payloads. Transfer as files.
 - **No redundancy.** Unlike k-of-n schemes, losing one piece means losing the data by design.
+- **Cover choice matters.** With user-supplied images, payload is embedded sequentially from the first pixel and unused pixels remain unchanged, which can leak payload length and is more detectable on natural/public covers. Generated noise carriers avoid "original cover" comparison but are themselves conspicuous.
 
 ## Requirements
 
@@ -78,6 +79,8 @@ fragile recover -i out/ -o ./restored/
 ```
 
 Recovery requires the complete original set. If anything is missing/tampered/wrong, it fails with no output.
+The input directory must contain only the carrier images from that set (extra images will cause failure).
+If the output file already exists, recovery refuses to overwrite unless `--force` is given.
 
 ## How it works (summary)
 

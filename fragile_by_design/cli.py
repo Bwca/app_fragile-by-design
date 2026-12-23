@@ -31,6 +31,7 @@ def _build_parser() -> argparse.ArgumentParser:
     recover = sub.add_parser("recover", help="Recover a file from a complete set of carrier images")
     recover.add_argument("-i", "--input", required=True, help="Directory containing carrier images (all pieces required)")
     recover.add_argument("-o", "--output", required=True, help="Output file path or directory")
+    recover.add_argument("--force", action="store_true", help="Overwrite existing output file")
 
     return parser
 
@@ -60,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             # If user indicated a directory (trailing slash or existing dir), ensure it exists.
             if out_arg.endswith(("/", os.sep)) or (out_path.exists() and out_path.is_dir()):
                 out_path.mkdir(parents=True, exist_ok=True)
-            out = recover_file(input_dir=Path(args.input), output=out_path)
+            out = recover_file(input_dir=Path(args.input), output=out_path, force=args.force)
             print(f"Recovered: {out}")
             return 0
 

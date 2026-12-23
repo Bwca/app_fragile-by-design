@@ -197,6 +197,24 @@ class TestE2E(unittest.TestCase):
             self.assertEqual(recovered, target)
             self.assertEqual(target.read_bytes(), original)
 
+    def test_recover_refuses_overwrite_without_force(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            src = td / "secret.bin"
+            original = _make_random_file(src, 1024, seed=11)
+            out = td / "out"
+            hide_file(input_path=src, output_dir=out, generate=2)
+            target = td / "recovered.bin"
+            target.write_bytes(b"existing")
+
+            with self.assertRaises(RecoveryError):
+                recover_file(input_dir=out, output=target)
+            self.assertEqual(target.read_bytes(), b"existing")
+
+            recovered = recover_file(input_dir=out, output=target, force=True)
+            self.assertEqual(recovered, target)
+            self.assertEqual(target.read_bytes(), original)
+
     def test_cli_roundtrip(self):
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
